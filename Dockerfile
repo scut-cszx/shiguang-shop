@@ -16,5 +16,6 @@ RUN mvn -B package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /shop
+ENV BIND_ADDRESS=0.0.0.0
 COPY --from=backend /shop/target/shiguang.jar .
 ENTRYPOINT ["java","-jar","shiguang.jar"]

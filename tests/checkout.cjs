@@ -5,7 +5,6 @@ const server = spawn(
   [
     "-jar",
     "target/shiguang.jar",
-    "--server.port=18081",
     "--spring.datasource.url=" +
       "jdbc:h2:mem:verify;MODE=MySQL;DATABASE_TO_LOWER=TRUE",
   ],
@@ -13,6 +12,8 @@ const server = spawn(
     stdio: "inherit",
     env: {
       ...process.env,
+      PORT: "18081",
+      BIND_ADDRESS: "127.0.0.1",
       SMTP_USER: "",
       ADMIN_PASSWORD: "admin-2027",
       DEMO_PASSWORD: "demo-2027",

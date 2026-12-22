@@ -38,12 +38,27 @@ public class Shop {
             .oauth2ResourceServer(o -> o.jwt(j -> {})).build();
     }
 
-    @Bean ApplicationRunner seed(JdbcTemplate db, BCryptPasswordEncoder encoder) {
+    @Bean ApplicationRunner seed(JdbcTemplate db, BCryptPasswordEncoder encoder,
+            @org.springframework.beans.factory.annotation.Value("${server.address}") String address) {
         return args -> {
+            boolean local = java.net.InetAddress.getByName(address).isLoopbackAddress();
+            if (!local) {
+                for (String role : List.of("admin","demo")) {
+                    String password = System.getenv(role.toUpperCase(Locale.ROOT)+"_PASSWORD");
+                    if (password == null || password.isBlank() || password.equals(role+"-2027")) {
+                        throw new IllegalStateException("请为外部访问配置独立的 ADMIN_PASSWORD 和 DEMO_PASSWORD");
+                    }
+                    var digests = db.queryForList("select digest from accounts where email=?",
+                        String.class, role+"@shop.test");
+                    if (!digests.isEmpty() && encoder.matches(role+"-2027", digests.getFirst())) {
+                        throw new IllegalStateException("当前数据库仍使用本地演示口令，请更换口令后再开放访问");
+                    }
+                }
+            }
             for (String role : List.of("admin","demo")) {
                 String email = role + "@shop.test";
                 if (db.queryForObject("select count(*) from accounts where email=?", Integer.class, email)==0) {
-                    String password = System.getenv().getOrDefault(role.toUpperCase()+"_PASSWORD",role+"-2027");
+                    String password = System.getenv().getOrDefault(role.toUpperCase(Locale.ROOT)+"_PASSWORD",role+"-2027");
                     db.update("insert into accounts(email,digest,manager) values(?,?,?)",
                         email,encoder.encode(password),role.equals("admin"));
                 }

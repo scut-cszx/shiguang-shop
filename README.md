@@ -56,6 +56,17 @@ java -jar target/shiguang.jar
 
 在部署服务器项目根目录创建私有 .env 文件，分别设置 DB_PASSWORD、ADMIN_PASSWORD、DEMO_PASSWORD 及上述邮件变量。账号密码在空库初始化时生效。执行 `docker compose up -d --build`，再运行 `docker compose ps` 检查容器。访问服务器本机 http://127.0.0.1:8088 验证 Nginx 和 MySQL。将服务器的 HTTPS 站点反向代理到该地址后，再从外部网络验证访问、登录、图片上传、下单和实际邮件收取。数据库和上传图片分别保存在 mysql、photos 卷中。
 
+## Railway 部署
+
+将项目连接到 GitHub 的 main 分支，使用仓库根目录的 Dockerfile。容器监听平台提供的 PORT，railway.toml 使用 /api/products 检查数据库和后端是否就绪。
+
+1. 在同一项目创建 MySQL 服务。为商城服务设置 DB_URL（格式为 `jdbc:mysql://主机:端口/数据库名`）、DB_USER 和 DB_PASSWORD，引用 MySQL 的内网连接信息。
+2. 在商城服务中设置 ADMIN_PASSWORD 和 DEMO_PASSWORD，分别使用独立口令。使用新数据库初始化，已有账号的密码不会被环境变量覆盖。外部监听时应用会检查本地演示口令。
+3. 将持久卷挂载到 `/shop/public/uploads`，用于保存销售人员上传的商品图。
+4. 部署成功后生成公网域名，检查首页和 /api/products。用两个角色走完下单、付款、发货和收货，再重启服务核对订单和上传图片。
+
+Railway 的 Free、Trial 和 Hobby 方案限制 SMTP。未配置发信服务时，订单页显示本地预览。详见 [Railway 出站网络说明](https://docs.railway.com/networking/outbound-networking)。
+
 ## 示例图片
 
 商品名称、参数和价格为课程演示数据。示例照片来自 Unsplash，按文件编号排列。
