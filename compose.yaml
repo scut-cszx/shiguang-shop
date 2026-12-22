@@ -1,0 +1,44 @@
+services:
+  db:
+    image: mysql:8.4
+    volumes:
+      - mysql:/var/lib/mysql
+    environment:
+      MYSQL_DATABASE: shop
+      MYSQL_USER: shop
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  shop:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - photos:/shop/public/uploads
+    environment:
+      BIND_ADDRESS: 0.0.0.0
+      DB_URL: jdbc:mysql://db:3306/shop?connectionTimeZone=Asia/Shanghai
+      DB_USER: shop
+      DB_PASSWORD: ${DB_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD}
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  web:
+    image: nginx:alpine
+    depends_on:
+      - shop
+    ports:
+      - "127.0.0.1:8088:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+volumes:
+  mysql:
+  photos:

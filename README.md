@@ -1,0 +1,70 @@
+# 拾光集 · 数码商城
+
+华南理工大学课程实验《设计并实现一个电子商务网站的开发和在线部署》
+
+曾曦　202430452019
+
+代码仓库 https://github.com/scut-cszx/shiguang-shop
+
+## 本地演示
+
+已构建的工作区可双击 start.cmd。启动完成后访问 http://127.0.0.1:8080 。需要 JAVA_HOME 指向 JDK 21 或更新版本。关闭启动窗口可停止服务。重启后重新登录，H2 文件库保存在 data 目录。
+
+| 身份 | 本地邮箱 | 初始密码 |
+| --- | --- | --- |
+| 顾客 | demo@shop.test | demo-2027 |
+| 销售 | admin@shop.test | admin-2027 |
+
+用两个独立浏览器标签页分别登录。顾客点开商品详情，加入购物车，提交收货信息并模拟付款。销售进入订单管理确认发货。顾客在“我的 → 我的订单”刷新后确认收货。销售可在客户管理查看浏览及购买日志，在销售概览查看销售趋势、商品销量、分类占比和转化漏斗。付款为课程演示，不产生资金交易。
+
+## 源码构建
+
+准备 Node.js 22 或 24、JDK 21 及以上、Maven 3.9。按顺序执行以下命令。前端构建结果随 Spring Boot 打包。
+
+```sh
+npm ci
+npm run build
+mvn package
+java -jar target/shiguang.jar
+```
+
+开发时可另开终端执行 `npm run dev`，Vite 将 API 和上传图片请求转发到本机 8080 端口。
+
+构建后执行 `node tests/checkout.cjs`。测试脚本使用独立 H2 内存库和 18081 端口，覆盖注册、权限、推荐排序、价格校验、库存回滚、重复付款、发货、收货、销售统计、商品增删改及注销，成功时输出 PASS。运行前请确保该端口空闲。
+
+| 路径 | 用途 |
+| --- | --- |
+| ui/App.vue | 顾客商城、登录、购物车、订单、商品与客户管理 |
+| ui/Stats.vue | 销售统计、趋势图和漏斗 |
+| ui/main.ts、ui/style.css | Vue 入口与响应式样式 |
+| src/main/java/cn/shiguang/Shop.java | 启动、安全配置、示例商品与账号 |
+| src/main/java/cn/shiguang/Api.java | REST 接口、事务、库存、推荐和邮件处理 |
+| src/main/java/cn/shiguang/Product.java | 商品实体与 MyBatis-Plus 映射 |
+| src/main/resources/schema.sql | 数据表定义 |
+| src/main/resources/application.properties | 数据源和邮件配置 |
+| Dockerfile、compose.yaml、nginx.conf | 多阶段构建、MySQL 与反向代理 |
+
+## 两项创新
+
+“猜你喜欢”按近 30 天品类行为累计分排序。每次浏览加 1 分，增加购物车数量加 3 分，每笔已付款订单中的每种商品加 5 分。分数相同按商品付款次数排序。可用新账号浏览键盘，观察外设商品的排名变化。
+
+转化漏斗按 7 天或 30 天筛选。对同一顾客和同一商品按时间顺序检查浏览、加购、下单、付款，再按阶段统计不同顾客数。直接从列表加购会跳过浏览详情，此类操作记入日志，漏斗仅统计从浏览详情开始的路径。
+
+## 邮件与部署
+
+默认将付款、发货、确认收货通知标为本地预览。通过环境变量配置 SMTP_HOST、SMTP_PORT（默认 465）、SMTP_USER（发件邮箱）、SMTP_PASSWORD（邮箱授权码），使用 SSL SMTP。用可收信的邮箱注册测试。订单事务提交后才发信，订单详情显示发送结果。示例账号使用保留测试域名。
+
+在部署服务器项目根目录创建私有 .env 文件，分别设置 DB_PASSWORD、ADMIN_PASSWORD、DEMO_PASSWORD 及上述邮件变量。账号密码在空库初始化时生效。执行 `docker compose up -d --build`，再运行 `docker compose ps` 检查容器。访问服务器本机 http://127.0.0.1:8088 验证 Nginx 和 MySQL。将服务器的 HTTPS 站点反向代理到该地址后，再从外部网络验证访问、登录、图片上传、下单和实际邮件收取。数据库和上传图片分别保存在 mysql、photos 卷中。
+
+## 示例图片
+
+商品名称、参数和价格为课程演示数据。示例照片来自 Unsplash，按文件编号排列。
+
+- [1.jpg](https://images.unsplash.com/photo-1505740420928-5e560c06d30e)
+- [2.jpg](https://images.unsplash.com/photo-1587829741301-dc798b83add3)
+- [3.jpg](https://images.unsplash.com/photo-1523275335684-37898b6baf30)
+- [4.jpg](https://images.unsplash.com/photo-1527864550417-7fd91fc51a46)
+- [5.jpg](https://images.unsplash.com/photo-1600294037681-c80b4cb5b434)
+- [6.jpg](https://images.unsplash.com/photo-1546868871-7041f2a55e12)
+- [7.jpg](https://images.unsplash.com/photo-1527443224154-c4a3942d3acf)
+- [8.jpg](https://images.unsplash.com/photo-1589003077984-894e133dabab)

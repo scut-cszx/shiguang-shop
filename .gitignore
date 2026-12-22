@@ -1,0 +1,12 @@
+node_modules/
+target/
+dist/
+data/
+*.log
+*.zip
+apache-maven-*/
+.env
+*.docx
+.tools/
+uploads/
+
