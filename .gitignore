@@ -9,4 +9,6 @@ apache-maven-*/
 *.docx
 .tools/
 uploads/
+.netlify/
+.env.*
 

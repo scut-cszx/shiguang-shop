@@ -1,13 +1,17 @@
 const { spawn } = require("node:child_process");
 const assert = require("node:assert/strict");
+const netlify = process.argv.includes("--netlify");
+const adminPassword = netlify ? "test-only-admin" : "admin-2027";
 const server = spawn(
-  process.env.JAVA_HOME + "/bin/java.exe",
-  [
-    "-jar",
-    "target/shiguang.jar",
-    "--spring.datasource.url=" +
-      "jdbc:h2:mem:verify;MODE=MySQL;DATABASE_TO_LOWER=TRUE",
-  ],
+  netlify ? process.execPath : process.env.JAVA_HOME + "/bin/java.exe",
+  netlify
+    ? ["tests/netlify.mjs"]
+    : [
+        "-jar",
+        "target/shiguang.jar",
+        "--spring.datasource.url=" +
+          "jdbc:h2:mem:verify;MODE=MySQL;DATABASE_TO_LOWER=TRUE",
+      ],
   {
     stdio: "inherit",
     env: {
@@ -15,7 +19,8 @@ const server = spawn(
       PORT: "18081",
       BIND_ADDRESS: "127.0.0.1",
       SMTP_USER: "",
-      ADMIN_PASSWORD: "admin-2027",
+      ADMIN_PASSWORD: adminPassword,
+      RESEND_API_KEY: "",
       DEMO_PASSWORD: "demo-2027",
       SPRING_APPLICATION_JSON: "{}",
     },
@@ -62,7 +67,7 @@ async function run() {
   const admin = (
     await request("login", null, {
       email: "admin@shop.test",
-      password: "admin-2027",
+      password: adminPassword,
     })
   ).token;
   await request("admin/customers", buyer, undefined, "GET", 403);

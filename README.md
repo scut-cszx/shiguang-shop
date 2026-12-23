@@ -6,6 +6,17 @@
 
 代码仓库 https://github.com/scut-cszx/shiguang-shop
 
+## Netlify 整站
+
+Vue 页面与 Java 版共用同一套接口。Netlify 版本使用 Node.js 22.12 以上、Netlify Functions 和 Netlify Blobs。构建与发布目录由 netlify.toml 指定。部署项目根目录并配置以下 Functions 环境变量后重新部署。
+
+- ADMIN_PASSWORD、DEMO_PASSWORD 分别对应 admin@shop.test 和 demo@shop.test，使用至少 8 位独立口令。共享演示账号保留供验收，注销功能请使用自行注册的账号测试。
+- 真实邮件需要 RESEND_API_KEY、MAIL_FROM 和可投递的收件地址。未配置时或使用 .test 地址时订单页显示预览。付款、发货、收货分三次通知，“已发送”表示服务商接受请求。
+
+netlify/functions/shop.mjs 处理 /api/* 和 /uploads/*，netlify/shop.mjs 负责用户、订单、销售及邮件，netlify/catalog.mjs 负责商品初始化和推荐。商品图片分开存储。小规模教学演示将业务数据保存在一个强一致读取的对象中，按 ETag 条件写入，冲突时重新执行库存和订单状态校验。Java 和 Netlify 各自维护独立数据。
+
+运行 `npm ci`、`npm run build` 和 `node tests/checkout.cjs --netlify`。测试启动官方 Blobs 本地服务，使用临时目录和 18081 端口。下方 Java 演示口令只用于本机。
+
 ## 本地演示
 
 已构建的工作区可双击 start.cmd。启动完成后访问 http://127.0.0.1:8080 。需要 JAVA_HOME 指向 JDK 21 或更新版本。关闭启动窗口可停止服务。重启后重新登录，H2 文件库保存在 data 目录。
