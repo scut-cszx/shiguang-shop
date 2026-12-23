@@ -122,7 +122,10 @@ async function api(path: string, method = "GET", body?: unknown) {
   return result;
 }
 async function run(task: () => Promise<void>) {
-  if (busy.value) return;
+  if (busy.value) {
+    ElMessage.info("正在更新，请稍后再试");
+    return;
+  }
   busy.value = true;
   try {
     await task();
@@ -133,16 +136,24 @@ async function run(task: () => Promise<void>) {
   }
 }
 async function refresh() {
-  catalog.value = await api(admin.value ? "admin/products" : "products");
   if (admin.value) {
-    orders.value = await api("admin/orders");
-    customers.value = await api("admin/customers");
-    events.value = await api("admin/events");
+    [catalog.value, orders.value, customers.value, events.value] =
+      await Promise.all([
+        api("admin/products"),
+        api("admin/orders"),
+        api("admin/customers"),
+        api("admin/events"),
+      ]);
   } else if (session.value) {
-    cart.value = await api("cart");
-    orders.value = await api("orders");
+    [catalog.value, scores.value, cart.value, orders.value] = await Promise.all(
+      [api("products"), api("scores"), api("cart"), api("orders")],
+    );
+  } else {
+    [catalog.value, scores.value] = await Promise.all([
+      api("products"),
+      api("scores"),
+    ]);
   }
-  if (!admin.value) scores.value = await api("scores");
 }
 onMounted(() => run(refresh));
 function navigate(tab: string) {
@@ -169,16 +180,24 @@ async function login() {
   page.value = admin.value ? "销售概览" : "商城首页";
   await refresh();
 }
+let pendingView = Promise.resolve();
 function openProduct(p: Product) {
   detail.value = p;
   modal.value = "商品详情";
-  if (session.value)
-    run(async () => {
-      await api("view/" + p.id, "POST");
+  if (session.value) {
+    // 浏览记录独立于页面刷新。按点击顺序写入，避免加购先于浏览到达服务端。
+    pendingView = pendingView.then(async () => {
+      try {
+        await api("view/" + p.id, "POST");
+      } catch {
+        ElMessage.warning("浏览记录同步失败");
+      }
     });
+  }
 }
 async function change(pid: number, qty: number) {
   if (!authorize()) return;
+  await pendingView;
   await api("cart/" + pid, "PUT", { qty });
   cart.value = await api("cart");
   if (modal.value !== "购物车") {
@@ -391,7 +410,7 @@ async function closeAccount() {
               <button
                 v-else
                 class="add"
-                :disabled="!p.stock"
+                :disabled="busy || !p.stock"
                 aria-label="加入购物车"
                 @click="add(p)"
               >
@@ -413,7 +432,7 @@ async function closeAccount() {
     <template v-if="page.includes('订单')">
       <div class="row heading">
         <h2>{{ page }}</h2>
-        <button @click="run(refresh)">刷新订单</button>
+        <button :disabled="busy" @click="run(refresh)">刷新订单</button>
       </div>
       <p class="empty" v-if="!orders.length">暂无订单</p>
       <section class="panel" v-for="o in orders" :key="o.id">
@@ -430,10 +449,14 @@ async function closeAccount() {
         <div class="row">
           <strong>合计 {{ money(o.amount) }}</strong>
           <div class="actions" v-if="!admin && o.state === '待付款'">
-            <button @click="run(() => transition(o.id, 'cancel'))">
+            <button
+              :disabled="busy"
+              @click="run(() => transition(o.id, 'cancel'))"
+            >
               取消订单</button
             ><button
               class="primary"
+              :disabled="busy"
               @click="run(() => transition(o.id, 'pay'))"
             >
               模拟付款
@@ -442,6 +465,7 @@ async function closeAccount() {
           <button
             class="primary"
             v-if="admin && o.state === '待发货'"
+            :disabled="busy"
             @click="run(() => transition(o.id, 'ship'))"
           >
             确认发货
@@ -449,6 +473,7 @@ async function closeAccount() {
           <button
             class="primary"
             v-if="!admin && o.state === '待收货'"
+            :disabled="busy"
             @click="run(() => transition(o.id, 'receive'))"
           >
             确认收货
@@ -526,10 +551,10 @@ async function closeAccount() {
           <strong>{{ money(detail.price) }}</strong>库存 {{ detail.stock
           }}<button
             class="primary"
-            :disabled="!detail.stock"
+            :disabled="busy || !detail.stock"
             @click="add(detail)"
           >
-            加入购物车
+            {{ busy ? "正在更新…" : "加入购物车" }}
           </button>
         </div>
       </template>

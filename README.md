@@ -8,6 +8,8 @@
 
 ## Netlify 整站
 
+访问 [拾光集线上商城](https://shiguang-shop-scut.netlify.app)。可注册顾客账号体验模拟下单。验收账号见课程报告。
+
 Vue 页面与 Java 版共用同一套接口。Netlify 版本使用 Node.js 22.12 以上、Netlify Functions 和 Netlify Blobs。构建与发布目录由 netlify.toml 指定。部署项目根目录并配置以下 Functions 环境变量后重新部署。
 
 - ADMIN_PASSWORD、DEMO_PASSWORD 分别对应 admin@shop.test 和 demo@shop.test，使用至少 8 位独立口令。共享演示账号保留供验收，注销功能请使用自行注册的账号测试。
